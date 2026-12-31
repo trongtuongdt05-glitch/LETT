@@ -1,0 +1,114 @@
+<!doctype html><html lang=vi><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Nếp • Quản lý nhà trọ</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f6f5;color:#172f31;font:14px/1.5 Arial,sans-serif}aside{position:fixed;width:222px;inset:0 auto 0 0;background:#103936;color:white;padding:32px 16px;overflow:auto}main{margin-left:222px;padding:30px 4vw;max-width:1700px}b,strong,h1,h2,h3{letter-spacing:-.4px}h1{font-size:29px;margin:0}h2{margin:0;font-size:19px}small,label,th{color:#657979;font-size:13px}button,input,select{font:inherit;border:1px solid #dbe4e1;border-radius:10px;background:white;color:inherit;padding:10px 13px;max-width:100%;outline-color:#15876e}button{cursor:pointer;font-weight:600;white-space:nowrap}button:hover{filter:brightness(.94)}.go{background:#08785e;color:white;border-color:transparent}aside button{display:flex;width:100%;align-items:center;gap:13px;background:none;color:#bad1cb;border:none;margin:5px 0;padding:13px}aside button:hover,.on{background:#285650;color:#fff}.logo{display:flex;align-items:center;gap:10px;font:bold 30px Arial;margin:0 12px 45px}.row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.box,dialog{background:white;border:1px solid #e1e8e5;border-radius:18px;padding:22px;box-shadow:0 4px 10px #19372c04;overflow:auto}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:22px 0}.hero{background:#0e5148;color:white;position:relative;isolation:isolate;overflow:hidden}.hero:after{content:'';position:absolute;right:-110px;top:0;width:210px;height:210px;border-radius:50%;box-shadow:0 0 0 18px #ffffff0a,0 0 0 36px #ffffff0a,0 0 0 54px #ffffff0a,0 0 0 72px #ffffff0a;z-index:-1}.hero small{color:#b3dfd1}strong{display:block;font-size:clamp(18px,2vw,32px);margin:12px 0}table{width:100%;border-collapse:collapse;white-space:nowrap;margin-top:18px;text-align:left}th,td{padding:14px 10px;border-bottom:1px solid #edf1ef}th{background:#f6f8f7}td button{padding:6px 10px;font-size:13px}td input{width:100px}i{display:inline-block;background:#fff2db;color:#9d5d0c;border-radius:20px;padding:5px 10px;font:600 12px Arial}.ok{background:#ddf7e9;color:#097354}.off{background:#eff2f3;color:#687a80}dialog{width:460px;color:inherit}dialog::backdrop{background:#09242477}label{display:block;margin:12px 0}label input,label select{display:block;width:100%;margin-top:4px;color:#172f31;font-size:15px}progress{width:100%;height:10px;accent-color:#159876}header{margin-bottom:28px;padding-bottom:20px;border-bottom:1px solid #dde4e2}article{max-width:400px;margin:12vh auto}svg{flex:none}#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#133e38;color:white;border-radius:14px;padding:12px 22px}#toast:empty{display:none}
+@media(max-width:900px){aside{position:static;width:auto;display:flex;padding:8px}aside button{width:auto}aside .logo{margin:0 14px}main{margin:0;padding:16px}.grid{grid-template-columns:1fr 1fr;gap:8px}.hero{grid-column:1/-1}.box{padding:14px}header{margin-bottom:16px}h1{font-size:23px}}
+</style><div id="app"></div><dialog id="modal"></dialog><div id="toast"></div>
+<script>
+const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),num=n=>Number(n).toLocaleString('en-US'),money=n=>num(n)+' đ',today=new Date(Date.now()+25200000).toISOString().slice(0,10),date=s=>s.split('-').reverse().join('/'),sum=a=>a.reduce((x,y)=>x+y,0)
+let state,H,D,id,page=0,m=today.slice(0,7),draft={},busy=false
+const titles=['Tổng quan','Điện nước','Phòng & khách','Thu chi','Cấu hình','Tài khoản'],paths=['M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z','M14 2L4 14h7l-1 8 10-13h-7z','M3 21h18M6 21V3h12v18M10 9h4M10 14h4','M21 7H3V5l15-3v5M3 7v14h18V7M21 12h-6v4h6','M3 7h6m4 0h8M3 17h10m4 0h4M9 4h4v6H9zM13 14h4v6h-4z','M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 8 0 0 1 16 0']
+const icon=p=>'<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="'+p+'"/></svg>',logo='<div class="logo"><svg width="38" height="38" viewBox="0 0 40 40"><path fill="#b7ed9a" d="M2 17L20 2l18 15v20H25V23H15v14H2Z"/></svg>Nếp</div>'
+const btn=(title,fn,c='')=>'<button class="'+c+'" onclick="'+fn+'">'+title+'</button>',go=(t,f)=>btn(t,f,'go'),table=(heads,rows)=>'<table><tr>'+heads.split('|').map(x=>'<th>'+x+'</th>').join('')+'</tr>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</table>'+(!rows.length?'<p>Chưa có dữ liệu.</p>':''),options=(list,val)=>list.map(([k,t])=>'<option value="'+esc(k)+'" '+(k==val?'selected':'')+'>'+esc(t)+'</option>').join('')
+function fields(list){return list.map(([k,t,v='',type='text',optional=false])=>'<label>'+t+(Array.isArray(type)?'<select name="'+k+'">'+options(type,v)+'</select>':'<input name="'+k+'" '+(optional?'':'required')+' value="'+esc(type==='money'?num(v):v)+'" '+(type==='money'?'inputmode="numeric" data-money maxlength="15" oninput="format(this)"':'type="'+type+'" maxlength="100"')+'>')+'</label>').join('')}
+function format(el){let a=el.value.replace(/\D/g,'');el.value=a?num(a):''}
+function form(title,list,fn,action='Lưu'){
+ modal.innerHTML='<form><div class=row><h2>'+title+'</h2><button type=button onclick="modal.close()">×</button></div>'+fields(list)+'<button class=go style="width:100%">'+action+'</button></form>'
+ modal.querySelector('form').onsubmit=e=>{e.preventDefault();let o={};for(let a of e.target.elements)if(a.name)o[a.name]=a.hasAttribute('data-money')?Number(a.value.replaceAll(',','')):a.value.trim();fn(o)}
+ modal.showModal()
+}
+async function api(op='read',args={}){
+ if(busy)return
+ busy=true
+ try{
+ let r=await fetch('/api',{method:'POST',headers:{'X-App':'nha'},body:JSON.stringify({op,...args})}),s=await r.json()
+ if(s.error)return alert(s.error)
+ state=s;modal.close();draft={}
+ if(op==='add')id=s.houses.at(-1).id
+ if(!s.me){page=0;id=null;app.innerHTML='<article class="box hero">'+logo+'<h2>Đăng nhập quản lý</h2><form>'+fields([['u','Tài khoản','admin'],['p','Mật khẩu','','password']]).replaceAll('<label>','<label style="color:white">')+'<button>Đăng nhập →</button></form></article>';app.querySelector('form').onsubmit=e=>{e.preventDefault();api('login',Object.fromEntries(new FormData(e.target)))};return}
+ render()
+ if(['save','add','user','delete'].includes(op)){toast.textContent='Đã lưu thay đổi';setTimeout(()=>toast.textContent='',2000)}
+ }catch(e){console.error(e);alert('Không thể xử lý. Kiểm tra kết nối và tải lại trang.')}finally{busy=false}
+}
+function save(fn){let data=structuredClone(D);fn(data);api('save',{id,v:H.v,data})}
+function move(p,h=id,month=m){if(Object.keys(draft).length&&!confirm('Bỏ chỉ số chưa lưu?'))return render();draft={};page=p;id=h;m=month||m;render()}
+const config=d=>[['name','Tên nhà',d.name],['address','Địa chỉ',d.address,'text',true],['ep','Giá điện (đ/kWh)',d.ep??3300,'money'],['wp','Giá nước (đ/m³)',d.wp??30000,'money'],['bank','Thông tin nhận chuyển khoản',d.bank,'text',true]]
+const credentials=optional=>[['u','Tài khoản quản lý'+(optional?' (tùy chọn)':''),'','text',optional],['p','Mật khẩu từ 10 ký tự','','password',optional]]
+function house(){form('Thêm nhà',[...config({}),...credentials(true)],({u,p,...data})=>api('add',{u,p,data:{...data,rooms:[],cash:[]}}))}
+function room(i){
+ let r=D.rooms[i]||{bills:{}},lock=Object.keys(r.bills).length
+ form('Thông tin phòng',[['name','Tên / số phòng',r.name],['rent','Giá thuê mỗi tháng',r.rent,'money'],['trash','Phí rác',r.trash,'money'],['cars','Số xe',r.cars,'money'],['price','Đơn giá / xe',r.price??100000,'money'],['fee','Phí khác mỗi tháng',r.fee,'money'],...lock?[]:[['e','Chỉ số điện ban đầu',r.e,'money'],['w','Chỉ số nước ban đầu',r.w,'money']],['guest','Khách đại diện (để trống nếu chưa thuê)',r.guest,'text',true],['phone','Điện thoại',r.phone,'tel',true],['start','Ngày vào ở',r.start,'date',true],['end','Hết hạn hợp đồng',r.end,'date',true],['cc','CCCD',r.cc,'text',true],['resident','Tạm trú',r.resident,'text',true],['deposit','Tiền cọc',r.deposit,'money'],['note','Người ở cùng / ghi chú',r.note,'text',true]],o=>{
+ if(!o.name||D.rooms.some((a,j)=>j!==i&&a.name===o.name))return alert('Kiểm tra lại tên phòng')
+ save(d=>d.rooms[i??d.rooms.length]={...r,...o})
+ })
+}
+function base(r){let b=r.bills[m],prev=r.bills[Object.keys(r.bills).filter(k=>k<m).sort().at(-1)]||r
+ return b||{name:r.name,guest:r.guest,rent:r.rent,trash:r.trash,cars:r.cars,price:r.price,fee:r.fee,ep:D.ep,wp:D.wp,oldE:prev.e,oldW:prev.w,house:D.name,bank:D.bank,address:D.address}}
+function total(b){return b.rent+b.fee+b.trash+b.cars*b.price+(b.e-b.oldE)*b.ep+(b.w-b.oldW)*b.wp}
+function update(i,k,a){format(a);let b=draft[i]??={...base(D.rooms[i])};b[k]=a.value?Number(a.value.replaceAll(',','')):undefined;document.getElementById('t'+i).textContent=amount(b)}
+function amount(b){return b.e>=b.oldE&&b.w>=b.oldW?money(total(b)):'—'}
+function commit(){
+ if(!Object.keys(draft).length)return alert('Nhập chỉ số mới trước khi lưu')
+ for(let b of Object.values(draft))if(amount(b)==='—')return alert('Phòng '+b.name+' cần đủ hai chỉ số mới và không thấp hơn số cũ.')
+ save(d=>{for(let i in draft)d.rooms[i].bills[m]=draft[i]})
+}
+function pay(i){
+ let b=D.rooms[i].bills[m]
+ form('Thu tiền • '+esc(b.name),[['paid','Tổng đã nhận / '+money(total(b)),b.paid??total(b),'money'],['method','Hình thức',b.method,['Chuyển khoản','Tiền mặt','Chưa rõ'].map(x=>[x,x])]],o=>o.paid>total(b)?alert('Số tiền vượt tổng phiếu'):save(d=>Object.assign(d.rooms[i].bills[m],o)))
+}
+function entry(){
+ form('Ghi thu chi',[['day','Ngày',today.startsWith(m)?today:m+'-01','date'],['type','Loại','Chi',[['Chi','Chi'],['Thu','Thu khác']]],['note','Nội dung'],['amount','Số tiền',0,'money']],o=>!o.day.startsWith(m)||!o.amount?alert('Chọn ngày trong kỳ và nhập số tiền'):save(d=>d.cash.push(o)))
+}
+function render(){
+ let {me,houses,users}=state
+ H=houses.find(x=>x.id===id)||houses[0];id=H?.id;D=H?.data
+ let list=houses.map(x=>[x.id,x.data.name])
+ app.innerHTML='<aside>'+logo+titles.map((t,i)=>me.h&&i===5?'':btn(icon(paths[i])+t,'move('+i+')',page===i?'on':'')).join('')+btn('↪  Đăng xuất','api(\'logout\')')+'</aside><main><header class=row><div class=row>'+(D?'<select onchange="move(0,+this.value)">'+options(list,id)+'</select>':'')+(me.h?'':btn('＋ Nhà','house()'))+'</div><div class=row><input type=month value="'+m+'" onchange="move(page,id,this.value)"><b>'+esc(me.u)+'</b></div></header><section></section></main>'
+ let area=app.querySelector('section')
+ if(!D){area.innerHTML='<article class=box><h1>Chào mừng đến với Nếp</h1><p>Thêm nhà đầu tiên để bắt đầu quản lý phòng và tiền thuê.</p>'+go('＋ Thêm nhà','house()')+'</article>';return}
+ let R=D.rooms,B=R.map(r=>r.bills[m]),bills=B.filter(Boolean),due=sum(bills.map(total)),received=sum(bills.map(b=>b.paid||0)),cash=D.cash.filter(c=>c.day.startsWith(m)),inc=received+sum(cash.map(c=>c.type==='Thu'?c.amount:0)),out=sum(cash.map(c=>c.type==='Chi'?c.amount:0)),occupied=R.filter(r=>r.guest).length
+ let actions=[go('↯ Nhập điện nước','move(1)'),go('Lưu & lập phiếu','commit()'),go('＋ Thêm phòng','room()'),go('＋ Ghi thu chi','entry()'),go('Chỉnh sửa','form(\'Cấu hình nhà\',config(D),o=>save(d=>Object.assign(d,o)))'),go('＋ Tạo tài khoản','newUser()')]
+ let html='<div class=row><div><h1>'+titles[page]+'</h1><small>'+esc(D.name)+' &nbsp; / &nbsp; Tháng '+date(m)+'</small></div>'+actions[page]+'</div>'
+ if(page===0||page===3)html+='<div class=grid><div class="box hero">Chênh lệch thu chi<strong>'+money(inc-out)+'</strong><small>Thực thu trừ chi trong kỳ</small></div><div class=box>Thực thu<strong>'+money(inc)+'</strong><small>Còn thu '+money(due-received)+'</small></div><div class=box>Tổng chi<strong>'+money(out)+'</strong><small>'+cash.filter(c=>c.type==='Chi').length+' khoản chi</small></div></div>'
+ html+='<div class=box style="margin-top:20px">'
+ if(page===0){
+ html+='<div class=row><h2>Phiếu tiền phòng</h2><small>'+occupied+'/'+R.length+' phòng đang thuê · '+bills.length+' phiếu</small></div><progress value="'+received+'" max="'+(due||1)+'"></progress><div class=row><small>Đã thu '+money(received)+' / '+money(due)+'</small><input placeholder="Tìm phòng, khách…" oninput="searchRows(this.value)"></div>'+table('Phòng|Khách thuê|Tổng tiền|Trạng thái|Thao tác',R.map((r,i)=>{
+ let b=B[i],left=b?total(b)-(b.paid||0):0
+ return ['<b>'+esc(b?.name??r.name)+'</b>',esc(b?.guest??r.guest)||'—',b?money(total(b)):'—',b?left?'<i>Còn '+money(left)+'</i>':'<i class=ok>Đã thu</i>':'<i class=off>'+(r.guest?'Chưa lập':'Trống')+'</i>',b?btn(b.paid?'Đã nhận':'Thu tiền','pay('+i+')')+' '+go('↓ PNG','png('+i+')'):btn(r.guest?'Nhập số':'Cập nhật',r.guest?'move(1)':'room('+i+')')]
+ }))
+ if(!R.length)html+=go('＋ Thêm phòng','room()')
+ }
+ if(page===1)html+='<p>Nhập cả hai chỉ số cho từng phòng cần lập phiếu. Số cũ lấy từ kỳ gần nhất. Phiếu đã nhận tiền hoặc đã có kỳ sau được khóa.</p>'+table('Phòng|Điện cũ|Điện mới|Nước cũ|Nước mới|Tổng cộng|Phiếu',R.map((r,i)=>{
+ let b=draft[i]||base(r),locked=b.paid||Object.keys(r.bills).some(k=>k>m)
+ let field=k=>locked?num(b[k]??0):'<input inputmode=numeric maxlength=12 placeholder="—" value="'+(b[k]==null?'':num(b[k]))+'" oninput="update('+i+',\''+k+'\',this)">'
+ return !r.guest&&!B[i]?null:['<b>'+esc(b.name)+'</b>',num(b.oldE),field('e'),num(b.oldW),field('w'),'<b id=t'+i+'>'+amount(b)+'</b>',B[i]?btn('↓ PNG','png('+i+')'):locked?'Đã khóa':'—']
+ }).filter(Boolean))+ '<br>'+go('Lưu & lập phiếu','commit()')
+ if(page===2)html+='<div class=row><h2>'+occupied+' đang thuê · '+(R.length-occupied)+' trống</h2><input placeholder="Tìm phòng, khách…" oninput="searchRows(this.value)"></div>'+table('Phòng|Người thuê|Điện thoại|Giá thuê|Cọc|Hết hạn|',R.map((r,i)=>[esc(r.name),esc(r.guest)||'Trống',esc(r.phone),money(r.rent),money(r.deposit),date(r.end||''),btn('Chi tiết','room('+i+')')]))
+ if(page===3)html+='<h2>Thu tiền phòng theo kỳ</h2>'+table('Điện|Nước|Rác|Xe|Phòng|Khác',[[b=>(b.e-b.oldE)*b.ep,b=>(b.w-b.oldW)*b.wp,b=>b.trash,b=>b.cars*b.price,b=>b.rent,b=>b.fee].map(f=>money(sum(bills.map(f))))])+table('Hình thức|Đã thu',['Chuyển khoản','Tiền mặt','Chưa rõ'].map(t=>[t,money(sum(bills.filter(b=>b.method===t).map(b=>b.paid)))]))+'<br><h2>Thu khác và chi phí</h2>'+table('Ngày / kỳ|Nội dung|Loại|Số tiền|',cash.map(c=>[date(c.day),esc(c.note),esc(c.type),money(c.amount),btn('Xóa','removeCash('+D.cash.indexOf(c)+')')]))
+ if(page===4)html+=config(D).map(([k,t,v])=>'<p>'+t+' &nbsp; <b>'+esc(typeof v==='number'?money(v):v)+'</b></p>').join('')+'<small>Giá mới áp dụng cho phiếu lập sau khi lưu. Phí rác, xe và dịch vụ chỉnh tại từng phòng.</small>'
+ if(page===5)html+=table('Tài khoản|Quyền truy cập|',users.map((a,i)=>[esc(a.u),a.h?esc(houses.find(x=>x.id===a.h)?.data.name):'Tất cả nhà',a.h?btn('Thu hồi','revoke('+i+')'):'']))
+ area.innerHTML=html+'</div>'
+}
+function searchRows(q){app.querySelectorAll('tr').forEach((r,i)=>r.hidden=i&&!r.textContent.toLowerCase().includes(q.toLowerCase()))}
+function removeCash(i){if(confirm('Xóa khoản này?'))save(d=>d.cash.splice(i,1))}
+function revoke(i){if(confirm('Xóa tài khoản và ngắt phiên đăng nhập?'))api('delete',{u:state.users[i].u})}
+function newUser(){form('Tạo tài khoản',[['id','Nhà được quản lý',id,state.houses.map(h=>[h.id,h.data.name])],...credentials(false)],o=>api('user',o))}
+function png(i){
+ let b=D.rooms[i].bills[m],c=document.createElement('canvas'),x=c.getContext('2d')
+ c.width=1080;c.height=1280
+ function rect(y,h,color){x.fillStyle=color;x.fillRect(0,y,1080,h)}
+ function line(t,y,size=30,pos=60,color='#163b36',bold=false,width=950){x.fillStyle=color;x.font=(bold?'bold ':'')+size+'px Arial';x.textAlign=pos===1020?'right':'left';x.fillText(t,pos,y,width)}
+ rect(0,1280,'white');rect(0,235,'#104b41')
+ line(b.house,66,32,60,'#b5edbb',true,680);line(date(m),66,32,1020,'white')
+ line(b.paid===total(b)?'PHIẾU THU TIỀN PHÒNG':'THÔNG BÁO TIỀN PHÒNG',156,51,60,'white',true)
+ line(b.address||'',204,24,60,'white')
+ line('Phòng '+b.name+'   ·   '+b.guest,310,39,60,'#183f36',true)
+ rect(355,66,'#e8f3ed')
+ function row(y,a){a.forEach((t,j)=>line(t,y,26,[60,280,410,550,710,1020][j],'#163b36',j===5,[210,120,120,145,128,170][j]))}
+ row(398,['Khoản thu','Cũ','Mới','Số lượng','Đơn giá','Thành tiền'])
+ ;[['Điện (kWh)',b.oldE,b.e,b.e-b.oldE,b.ep,(b.e-b.oldE)*b.ep],['Nước (m³)',b.oldW,b.w,b.w-b.oldW,b.wp,(b.w-b.oldW)*b.wp],['Rác','','',1,b.trash,b.trash],['Gửi xe','','',b.cars,b.price,b.cars*b.price],['Tiền phòng','','','','',b.rent],['Khác','','','','',b.fee]].forEach((a,j)=>{row(480+j*76,a.map(v=>typeof v==='number'?num(v):v));rect(505+j*76,1,'#deebe6')})
+ ;[['Tổng cộng',total(b)],['Đã nhận',b.paid||0],['Còn thanh toán',total(b)-(b.paid||0)]].forEach(([t,n],j)=>{let y=950+75*j;line(t,y,33);line(money(n),y,38,1020,'#08785e',true)})
+ line(b.bank||'Cảm ơn quý khách!',1205,30)
+ let a=document.createElement('a');a.href=c.toDataURL();a.download=b.name+'-'+m+'.png';a.click()
+}
+api()
+</script></html>
